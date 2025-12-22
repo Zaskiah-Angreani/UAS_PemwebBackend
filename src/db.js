@@ -1,27 +1,43 @@
 const { Pool } = require('pg');
-console.log('DEBUG: DATABASE_URL used:', process.env.DATABASE_URL); 
+const connectionString = process.env.DATABASE_URL;
 
-if (!process.env.DATABASE_URL) {
-  console.error("FATAL ERROR: DATABASE_URL environment variable is not set. Check Railway Shared Variables.");
-  process.exit(1);
+if (!connectionString) {
+    throw new Error('FATAL ERROR: DATABASE_URL environment variable is not set.');
 }
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  family: 4, 
-  ssl: {
-    rejectUnauthorized: false
-  }
+    connectionString: connectionString,
+    ssl: {
+        rejectUnauthorized: false
+    },
+    max: 20, 
+    idleTimeoutMillis: 30000 
 });
 
-pool.connect()
-  .then(() => {
-    console.log('✅ Database connected successfully');
-  })
-  .catch(err => {
-    console.error('❌ Database connection failed. Full error details:', err);
-    process.exit(1); 
-  });
+async function testDatabaseConnection() {
+    const host = connectionString.split('@')[1] ? connectionString.split('@')[1] : connectionString;
+    console.log('DEBUG: Attempting connection to:', host); 
+    
+    let client;
+    try {
+        client = await pool.connect();
+        
+        await client.query('SELECT 1 + 1 AS solution'); 
+        
+        console.log('✅ Database connection successful!');
+        return true;
 
-module.exports = pool;
+    } catch (error) {
+        console.error('❌ Database connection failed.');
+        console.error('   Error details:', error.message); 
+        return false;
 
+    } finally {
+        if (client) {
+            client.release(); 
+        }
+    }
+}
+
+module.exports = testDatabaseConnection; 
+module.exports.pool = pool;
