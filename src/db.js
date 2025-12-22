@@ -1,14 +1,18 @@
 const { Pool } = require('pg');
-
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: false
+  ssl: {
+   rejectUnauthorized: false
+  }
 });
 
 pool.connect()
-  .then(() => console.log('✅ Database connected'))
+  .then(() => {
+    console.log('✅ Database connected successfully');
+  })
   .catch(err => {
-    console.error('❌ Database error:', err.message);
+    console.error('❌ Database connection failed. Full error details:', err);
+    
     process.exit(1);
   });
 
